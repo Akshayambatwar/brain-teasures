@@ -2,26 +2,115 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "@/app/context/CartContext";
-import BulkOrderModal from "@/app/components/BulkOrderModal";
 import Loader from "@/app/components/Loader";
 import Recommendations from "@/app/components/Recommendations";
 
-export default function BookDetailPage() {
+function getBookMetadata(book) {
+  const title = (book?.title || "").toLowerCase();
+
+  if (title.includes("visual detective")) {
+    return {
+      ageRange: "4–9 Years",
+      format: "Spiral (Lies Flat)",
+      benefits: [
+        "Visual Discrimination",
+        "Focus & Attention",
+        "Critical Thinking",
+        "Logic & Reasoning",
+      ],
+    };
+  }
+  if (title.includes("smart hearts")) {
+    return {
+      ageRange: "4–9 Years",
+      format: "Spiral (Lies Flat)",
+      benefits: [
+        "Emotional Intelligence",
+        "Self-Awareness",
+        "Empathy",
+        "Social Skills",
+      ],
+    };
+  }
+  if (title.includes("color with a twist")) {
+    return {
+      ageRange: "4–8 Years",
+      format: "Spiral (Lies Flat)",
+      benefits: [
+        "Fine Motor Skills",
+        "Observation",
+        "Creative Expression",
+        "Visual Comparison",
+      ],
+    };
+  }
+  if (title.includes("volume 1")) {
+    return {
+      ageRange: "7–12 Years",
+      format: "Spiral-Bound",
+      benefits: [
+        "Critical Thinking",
+        "Logical Reasoning",
+        "Lateral Thinking",
+        "Map & Language Skills",
+      ],
+    };
+  }
+  if (title.includes("juniors")) {
+    return {
+      ageRange: "5–7 Years",
+      format: "Spiral-Bound",
+      benefits: [
+        "Basic Logic",
+        "Pattern Recognition",
+        "Fine Motor Control",
+        "Early Reasoning",
+      ],
+    };
+  }
+  if (title.includes("write direction")) {
+    return {
+      ageRange: "6+ Years",
+      format: "Spiral-Bound",
+      benefits: [
+        "Creative Writing",
+        "Vocabulary",
+        "Sentence Structure",
+        "Storytelling",
+      ],
+    };
+  }
+
+  return {
+    ageRange: "4–12 Years",
+    format: "A5 Spiral (Lies Flat)",
+    benefits: [
+      "Critical Thinking",
+      "Problem Solving",
+      "Focus & Attention",
+      "Creative Confidence",
+    ],
+  };
+}
+
+export default function BookClient({ initialBook = null }) {
   const params = useParams();
   const router = useRouter();
 
-  const [book, setBook] = useState(null);
+  const [book, setBook] = useState(initialBook);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [showBulkModal, setShowBulkModal] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [selectedQty, setSelectedQty] = useState(1);
+  const [showBulkNotice, setShowBulkNotice] = useState(false);
+  const [addedFeedback, setAddedFeedback] = useState(false);
+  const [loading, setLoading] = useState(!initialBook);
 
-  const { cart, addToCart, updateQuantity, MAX_ALLOWED } = useCart();
-
-  const cartItem = cart.find((item) => item._id === book?._id);
+  const { cart, addToCart, MAX_ALLOWED } = useCart();
 
   useEffect(() => {
+    if (initialBook) return;
     if (!params?.slug) return;
 
     fetch(`/api/books/${params.slug}`)
@@ -36,40 +125,11 @@ export default function BookDetailPage() {
       .catch(() => {
         router.push("/");
       });
-  }, [params?.slug, router]);
-
-  const nextImage = () => {
-    if (book) {
-      setCurrentImageIndex((prev) => (prev + 1) % book.images.length);
-    }
-  };
-
-  const prevImage = () => {
-    if (book) {
-      setCurrentImageIndex(
-        (prev) => (prev - 1 + book.images.length) % book.images.length,
-      );
-    }
-  };
-
-  const goToImage = (index) => {
-    setCurrentImageIndex(index);
-  };
-
-  const totalQuantity = cart.reduce((acc, item) => acc + item.quantity, 0);
-
-  const handleAddToCart = () => {
-    if (totalQuantity >= MAX_ALLOWED) {
-      setShowBulkModal(true);
-      return;
-    }
-
-    addToCart(book);
-  };
+  }, [initialBook, params?.slug, router]);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-50">
+      <div className="min-h-screen bg-light-surface">
         <Loader />
       </div>
     );
@@ -77,170 +137,332 @@ export default function BookDetailPage() {
 
   if (!book) return null;
 
+  const images =
+    Array.isArray(book.images) && book.images.length > 0
+      ? book.images
+      : [book.landingImage];
+  const meta = getBookMetadata(book);
+  const totalQuantity = cart.reduce((acc, item) => acc + item.quantity, 0);
+
+  const handleDecrease = () => {
+    if (selectedQty > 1) {
+      setSelectedQty((q) => q - 1);
+      setShowBulkNotice(false);
+    }
+  };
+
+  const handleIncrease = () => {
+    if (selectedQty < MAX_ALLOWED) {
+      const next = selectedQty + 1;
+      setSelectedQty(next);
+      if (next === MAX_ALLOWED) {
+        setShowBulkNotice(true);
+      }
+    } else {
+      setShowBulkNotice(true);
+    }
+  };
+
+  const handleAddToCart = () => {
+    if (totalQuantity + selectedQty > MAX_ALLOWED) {
+      setShowBulkNotice(true);
+      return;
+    }
+    addToCart(book, selectedQty);
+    setAddedFeedback(true);
+    setTimeout(() => setAddedFeedback(false), 2000);
+  };
+
+  const nextImage = () => {
+    setCurrentImageIndex((prev) => (prev + 1) % images.length);
+  };
+
+  const prevImage = () => {
+    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
+
   return (
-    <>
-      <div className="bg-zinc-50 py-6">
-        <div className="max-w-5xl mx-auto px-4">
-          {/* Back Button */}
-          <button
-            onClick={() => router.back()}
-            className="mb-8 cursor-pointer text-zinc-600 hover:text-zinc-900 flex items-center gap-2"
+    <main className="flex-1 bg-light-surface py-gutter-xl">
+      <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-page-margin flex flex-col gap-gutter-xl">
+        {/* Breadcrumb Back Link */}
+        <div>
+          <Link
+            href="/#catalog"
+            className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline"
           >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              arrow_back
+            </span>
+            <span>Back to All Workbooks</span>
+          </Link>
+        </div>
+
+        {/* Product Detail Split */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          {/* Left: Gallery */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <div className="relative w-full max-w-md mx-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden shadow-sm aspect-[4/5] max-h-[480px]">
+              <Image
+                src={images[currentImageIndex]}
+                alt={`${book.title} - Image ${currentImageIndex + 1}`}
+                fill
+                className="object-contain"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                priority
               />
-            </svg>
-            Back to Books
-          </button>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Image Section */}
-            <div className="space-y-4">
-              <div className="relative aspect-[4/5] bg-white rounded-lg overflow-hidden shadow-md max-h-[520px]">
-                <Image
-                  src={book.images[currentImageIndex]}
-                  alt={`${book.title} - Image ${currentImageIndex + 1}`}
-                  fill
-                  className="object-fill"
-                  priority
-                />
-
-                <button
-                  onClick={prevImage}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full"
-                >
-                  ‹
-                </button>
-
-                <button
-                  onClick={nextImage}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full"
-                >
-                  ›
-                </button>
-
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-4 py-2 rounded-full text-sm">
-                  {currentImageIndex + 1} / {book.images.length}
-                </div>
-              </div>
-
-              <div className="flex gap-4 overflow-x-auto pb-2">
-                {book.images.map((image, index) => (
+              {images.length > 1 && (
+                <>
                   <button
-                    key={index}
-                    onClick={() => goToImage(index)}
-                    className={`relative w-24 h-32 rounded-lg overflow-hidden border-2 ${
-                      currentImageIndex === index
-                        ? "border-red-600"
-                        : "border-transparent hover:border-zinc-300"
-                    }`}
+                    type="button"
+                    onClick={prevImage}
+                    aria-label="Previous image"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-light-inverse-surface/75 text-light-inverse-on-surface hover:bg-light-inverse-surface flex items-center justify-center cursor-pointer transition-colors"
                   >
-                    <Image
-                      src={image}
-                      alt={`Thumbnail ${index + 1}`}
-                      fill
-                      className="object-cover"
-                    />
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      chevron_left
+                    </span>
                   </button>
-                ))}
-              </div>
+                  <button
+                    type="button"
+                    onClick={nextImage}
+                    aria-label="Next image"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-light-inverse-surface/75 text-light-inverse-on-surface hover:bg-light-inverse-surface flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      chevron_right
+                    </span>
+                  </button>
+                </>
+              )}
             </div>
 
-            {/* Details Section */}
-            <div className="space-y-6">
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 mb-2">
-                  {book.title}
-                </h1>
+            <div className="flex items-center gap-3 overflow-x-auto pb-1">
+              {images.map((img, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => setCurrentImageIndex(index)}
+                  aria-label={`View image ${index + 1}`}
+                  className={`relative w-20 h-20 rounded-md overflow-hidden shrink-0 bg-light-surface-container-lowest cursor-pointer border-2 transition-colors ${currentImageIndex === index
+                    ? "border-light-primary"
+                    : "border-light-outline-variant hover:border-light-outline"
+                    }`}
+                >
+                  <Image
+                    src={img}
+                    alt={`Thumbnail ${index + 1}`}
+                    fill
+                    className="object-cover"
+                    sizes="80px"
+                  />
+                </button>
+              ))}
 
-                <p className="text-xl text-zinc-600 mb-4">by {book.author}</p>
-
-                <div className="flex items-end mb-6">
-                  <div className="text-2xl md:text-3xl font-bold text-zinc-900">
-                    ₹{book.price}
-                  </div>
-                  <div className="ml-1 text-sm font-normal text-zinc-900">
-                    + Shipping
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <h2 className="text-xl font-semibold mb-3">Description</h2>
-                <div
-                  className="text-zinc-700 leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: book.fullDescription }}
-                />
-              </div>
-
-              {/* Cart Section */}
-              <div className="pt-6 space-y-4">
-                {!cartItem ? (
-                  <button
-                    onClick={handleAddToCart}
-                    className="w-full bg-red-600 hover:bg-red-700 text-white px-8 py-4 rounded-lg font-bold transition"
-                  >
-                    Add to Cart
-                  </button>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-center gap-4">
-                      <button
-                        onClick={() =>
-                          cartItem.quantity > 1 &&
-                          updateQuantity(book._id, cartItem.quantity - 1)
-                        }
-                        className="w-10 h-10 cursor-pointer rounded-full border"
-                      >
-                        −
-                      </button>
-
-                      <span>{cartItem.quantity}</span>
-
-                      <button
-                        onClick={() => {
-                          if (totalQuantity >= MAX_ALLOWED) {
-                            setShowBulkModal(true);
-                            return;
-                          }
-                          updateQuantity(book._id, cartItem.quantity + 1);
-                        }}
-                        className="w-10 h-10 cursor-pointer rounded-full border"
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    <button
-                      onClick={() => router.push("/cart")}
-                      className="w-full cursor-pointer bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg"
-                    >
-                      Go to Cart
-                    </button>
-                  </div>
-                )}
+              <div className="px-4 py-3 rounded-md bg-light-surface-container-low border border-light-outline-variant flex-1 min-w-[200px]">
+                <p className="font-label text-label-sm text-light-on-surface">
+                  Lies 100% flat while solving
+                </p>
+                <p className="font-body text-body-md text-light-on-surface-variant">
+                  Durable spiral binding built for kids
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Recommendations Section */}
-          <Recommendations excludeIds={[book._id]} />
-        </div>
-      </div>
+          {/* Right: Details & Purchase */}
+          <div className="lg:col-span-7 flex flex-col gap-gutter-lg">
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {book.isNewRelease && (
+                  <span className="font-label text-label-sm bg-light-secondary text-light-on-secondary px-2.5 py-0.5 rounded-full">
+                    New Release
+                  </span>
+                )}
+                <span className="font-label text-label-sm bg-light-tertiary-container text-light-on-tertiary-container px-2.5 py-0.5 rounded-full">
+                  Ages {meta.ageRange}
+                </span>
+                <span className="font-label text-label-sm bg-light-surface-variant text-light-primary px-2.5 py-0.5 rounded-full">
+                  Spiral-Bound
+                </span>
+              </div>
 
-      <BulkOrderModal
-        isOpen={showBulkModal}
-        onClose={() => setShowBulkModal(false)}
-      />
-    </>
+              <h1 className="font-headline text-headline-lg text-light-on-surface">
+                {book.title}
+              </h1>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                by {book.author}
+              </p>
+
+              <div className="flex items-baseline gap-2 pt-2">
+                <span className="font-display text-headline-lg text-light-on-surface tabular-nums">
+                  ₹{book.price}
+                </span>
+                <span className="font-label text-label-lg text-light-on-surface-variant">
+                  + PAN India shipping
+                </span>
+              </div>
+            </div>
+
+            {/* Structured Specs Grid */}
+            <div className="grid grid-cols-2 gap-3 p-4 rounded-lg bg-light-surface-container-low border border-light-outline-variant">
+              <div className="flex items-start gap-2.5">
+                <span
+                  className="material-symbols-outlined text-[20px] text-light-primary mt-0.5"
+                  aria-hidden="true"
+                >
+                  child_care
+                </span>
+                <div>
+                  <p className="font-label text-label-sm text-light-on-surface-variant">
+                    Target Age
+                  </p>
+                  <p className="font-title text-title-md text-light-on-surface">
+                    {meta.ageRange}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span
+                  className="material-symbols-outlined text-[20px] text-light-primary mt-0.5"
+                  aria-hidden="true"
+                >
+                  menu_book
+                </span>
+                <div>
+                  <p className="font-label text-label-sm text-light-on-surface-variant">
+                    Format
+                  </p>
+                  <p className="font-title text-title-md text-light-on-surface">
+                    {meta.format}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Key Learning Benefits */}
+            <div className="flex flex-col gap-2">
+              <h2 className="font-title text-title-md text-light-on-surface">
+                Key Learning Benefits
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {meta.benefits.map((benefit) => (
+                  <span
+                    key={benefit}
+                    className="font-label text-label-sm px-3 py-1.5 rounded-DEFAULT bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface"
+                  >
+                    {benefit}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Description */}
+            <div className="flex flex-col gap-2">
+              <h2 className="font-title text-title-md text-light-on-surface">
+                About This Workbook
+              </h2>
+              <div
+                className="font-body text-body-md text-light-on-surface-variant text-pretty max-w-prose space-y-2"
+                dangerouslySetInnerHTML={{
+                  __html: book.fullDescription || book.description,
+                }}
+              />
+            </div>
+
+            {/* Quantity & Add to Cart Controls */}
+            <div className="p-5 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-4 shadow-sm">
+              <div className="flex items-center justify-between gap-4">
+                <span className="font-label text-label-lg text-light-on-surface">
+                  Quantity (Max {MAX_ALLOWED} per online order)
+                </span>
+                <div className="inline-flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleDecrease}
+                    aria-label="Decrease quantity"
+                    className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      remove
+                    </span>
+                  </button>
+                  <span className="font-mono text-title-md text-light-on-surface tabular-nums w-6 text-center">
+                    {selectedQty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleIncrease}
+                    aria-label="Increase quantity"
+                    className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      add
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {showBulkNotice && (
+                <div className="p-3.5 rounded-DEFAULT bg-light-tertiary-container text-light-on-tertiary-container flex items-start gap-2.5">
+                  <span
+                    className="material-symbols-outlined text-[18px] mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  >
+                    info
+                  </span>
+                  <p className="font-body text-body-md">
+                    Maximum {MAX_ALLOWED} copies allowed per online order. For
+                    school or bulk hampers, call +91 9119532127 or email
+                    brainteasers4all@gmail.com.
+                  </p>
+                </div>
+              )}
+
+              {addedFeedback && (
+                <div className="p-3 rounded-DEFAULT bg-success-container text-on-success-container flex items-center gap-2">
+                  <span
+                    className="material-symbols-outlined text-[18px]"
+                    aria-hidden="true"
+                  >
+                    check_circle
+                  </span>
+                  <span className="font-label text-label-lg">
+                    Added {selectedQty} {selectedQty === 1 ? "copy" : "copies"} to
+                    your cart!
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-DEFAULT bg-light-secondary text-light-on-secondary hover:opacity-90 transition-colors duration-state-change cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    shopping_bag
+                  </span>
+                  <span className="font-label text-label-lg">Add to Cart</span>
+                </button>
+
+                <Link
+                  href="/cart"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-DEFAULT bg-light-primary text-light-on-primary hover:opacity-90 transition-colors duration-state-change"
+                >
+                  <span className="font-label text-label-lg">Go to Cart</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* You May Also Like */}
+        <Recommendations excludeIds={[book._id]} />
+      </div>
+    </main>
   );
 }

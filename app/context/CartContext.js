@@ -24,10 +24,12 @@ export function CartProvider({ children }) {
   const getTotalQuantity = (items) =>
     items.reduce((acc, item) => acc + item.quantity, 0);
 
-  const addToCart = (book) => {
+  const addToCart = (book, qty = 1) => {
     setCart((prev) => {
       const total = getTotalQuantity(prev);
-      if (total >= MAX_ALLOWED) return prev;
+      const available = MAX_ALLOWED - total;
+      if (available <= 0) return prev;
+      const addAmount = Math.min(qty, available);
 
       const existing = prev.find(
         (item) => item._id === book._id
@@ -36,7 +38,7 @@ export function CartProvider({ children }) {
       if (existing) {
         return prev.map((item) =>
           item._id === book._id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: item.quantity + addAmount }
             : item
         );
       }
@@ -46,7 +48,7 @@ export function CartProvider({ children }) {
         {
           ...book,
           _id: book._id,
-          quantity: 1,
+          quantity: addAmount,
         },
       ];
     });

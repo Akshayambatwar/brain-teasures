@@ -1,17 +1,33 @@
 import clientPromise from "@/app/lib/mongodb";
+import { blogPosts } from "@/app/data/blogs";
 
 export default async function sitemap() {
   const baseUrl = "https://brain-teasers.co.in";
 
-  // Get books from DB
-  const client = await clientPromise;
-  const db = client.db("bookstore");
-  const books = await db.collection("books").find({ active: true }).toArray();
+  let books = [];
+  try {
+    const client = await clientPromise;
+    const db = client.db("bookstore");
+    books = await db.collection("books").find({ active: true }).toArray();
+  } catch (error) {
+    console.error("Sitemap books fetch error:", error);
+  }
 
   const bookEntries = books.map((book) => ({
     url: `${baseUrl}/book/${book.slug}`,
-    lastModified: new Date(),
+    lastModified: book.updatedAt
+      ? new Date(book.updatedAt)
+      : book.createdAt
+      ? new Date(book.createdAt)
+      : new Date(),
     changeFrequency: "weekly",
+    priority: 0.9,
+  }));
+
+  const blogEntries = blogPosts.map((post) => ({
+    url: `${baseUrl}/blog/${post.slug}`,
+    lastModified: new Date(post.publishedAt),
+    changeFrequency: "monthly",
     priority: 0.8,
   }));
 
@@ -23,12 +39,36 @@ export default async function sitemap() {
       priority: 1,
     },
     {
-      url: `${baseUrl}/cart`,
+      url: `${baseUrl}/blog`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/contact`,
       lastModified: new Date(),
       changeFrequency: "monthly",
-      priority: 0.5,
+      priority: 0.6,
+    },
+    {
+      url: `${baseUrl}/privacy-policy`,
+      lastModified: new Date(),
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/refund-policy`,
+      lastModified: new Date(),
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/terms-and-conditions`,
+      lastModified: new Date(),
+      changeFrequency: "yearly",
+      priority: 0.3,
     },
   ];
 
-  return [...staticEntries, ...bookEntries];
+  return [...staticEntries, ...bookEntries, ...blogEntries];
 }

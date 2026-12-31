@@ -1,4 +1,9 @@
-import { Geist, Geist_Mono, Poppins } from "next/font/google";
+import {
+  Alata,
+  Poppins,
+  Radio_Canada_Big,
+  Source_Code_Pro,
+} from "next/font/google";
 import "./globals.css";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -6,14 +11,22 @@ import WhatsAppButton from "./components/WhatsAppButton";
 import { CartProvider } from "./context/CartContext";
 import Script from "next/script";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const radioCanadaBig = Radio_Canada_Big({
+  variable: "--font-radio-canada-big",
   subsets: ["latin"],
+  weight: ["600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const alata = Alata({
+  variable: "--font-alata",
   subsets: ["latin"],
+  weight: ["400"],
+});
+
+const sourceCodePro = Source_Code_Pro({
+  variable: "--font-source-code-pro",
+  subsets: ["latin"],
+  weight: ["600"],
 });
 
 const poppins = Poppins({
@@ -71,34 +84,46 @@ export default function RootLayout({ children }) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "name": "Brain Teasers Books",
-    "url": "https://brain-teasers.co.in",
-    "logo": "https://brain-teasers.co.in/logo.png",
-    "description": "Educational workbooks and brain teaser books for children.",
-    "contactPoint": {
+    name: "Brain Teasers Books",
+    url: "https://brain-teasers.co.in",
+    logo: "https://brain-teasers.co.in/books/logo.png",
+    email: "brainteasers4all@gmail.com",
+    description:
+      "Educational workbooks and spiral-bound brain teaser activity books for children aged 4 to 12 in India.",
+    sameAs: [
+      "https://www.instagram.com/brainteasersforkids?igsh=MTM4bzhzZGwxZjMyaQ==",
+    ],
+    address: {
+      "@type": "PostalAddress",
+      addressCountry: "IN",
+    },
+    contactPoint: {
       "@type": "ContactPoint",
-      "telephone": "+91-YOUR-NUMBER",
-      "contactType": "customer service",
-      "areaServed": "IN",
-      "availableLanguage": "en"
-    }
+      telephone: "+91-9119532127",
+      contactType: "customer service",
+      areaServed: "IN",
+      availableLanguage: ["en", "hi"],
+    },
   };
 
   return (
-    <html lang="en">
+    <html lang="en" className="scroll-smooth">
       <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+          rel="stylesheet"
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body
-        className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${radioCanadaBig.variable} ${alata.variable} ${sourceCodePro.variable} ${poppins.variable} bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col`}
       >
-
         <CartProvider>
           <Header />
-          {children}
+          <div className="flex-1">{children}</div>
         </CartProvider>
         <Footer />
         <WhatsAppButton />

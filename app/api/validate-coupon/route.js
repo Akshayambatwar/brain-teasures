@@ -33,18 +33,20 @@ export async function POST(req) {
       }, { status: 400 });
     }
 
+    const settings = await db.collection("settings").findOne({ key: "store_config" });
+    const shipping = settings?.shipping || 0;
+
     let discount = 0;
     if (coupon.type === "percentage") {
       discount = Math.round((subtotal * coupon.value) / 100);
     } else if (coupon.type === "fixed") {
       discount = coupon.value;
     } else if (coupon.type === "shipping") {
-      const settings = await db.collection("settings").findOne({ key: "store_config" });
-      discount = settings?.shipping || 0;
+      discount = shipping;
     }
 
-    // Cap discount at subtotal
-    discount = Math.min(discount, subtotal);
+    // Match create-order cap (subtotal + shipping) so Cart UI total matches Razorpay total
+    discount = Math.min(discount, subtotal + shipping);
 
     return NextResponse.json({
       valid: true,

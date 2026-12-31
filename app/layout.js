@@ -63,10 +63,11 @@ export const metadata = {
     siteName: "Brain Teasers Books",
     images: [
       {
-        url: "/books/Landing-Img-1.png",
+        url: "/og-image.jpg",
         width: 1200,
         height: 630,
         alt: "Brain Teasers Books for Kids",
+        type: "image/jpeg",
       },
     ],
     locale: "en_IN",
@@ -76,7 +77,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "Brain Teasers Books for Kids",
     description: "Improve your child's problem-solving skills with fun brain teaser workbooks.",
-    images: ["/books/Landing-Img-1.png"],
+    images: ["/og-image.jpg"],
   },
 };
 
